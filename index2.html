@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checklist de Acompanhamento e Relatório Fotográfico de Obra</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .check-col { text-align: center; }
+    .check-col input[type="checkbox"] {
+      width: 18px; height: 18px; cursor: pointer; accent-color: #2563eb;
+    }
+    .report-page table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 16px;
+      font-size: 10pt;
+    }
+    .report-page table th,
+    .report-page table td {
+      border: 1px solid #333;
+      padding: 5px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .report-page table th {
+      background: #e5e7eb;
+      font-weight: 700;
+      text-align: center;
+    }
+    .report-page table td:first-child { width: 38%; }
+    .report-page table td:nth-child(2) { width: 12%; text-align: center; }
+    .report-page table td:nth-child(3) { width: 8%; text-align: center; }
+    .report-page table td:nth-child(4) { width: 42%; }
+    .report-page .sec-heading {
+      font-size: 12pt;
+      font-weight: 700;
+      margin-top: 18px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .report-page .obs-geral {
+      margin-top: 20px;
+      font-size: 11pt;
+    }
+    .editor-section .item-row {
+      display: flex; gap: 6px; margin-top: 6px;
+    }
+    .editor-section .item-row input[type="text"] { flex: 1; }
+    .editor-section .item-row input[type="checkbox"] {
+      width: 18px; height: 18px; margin-top: 6px; accent-color: #2563eb;
+    }
+    .editor-section .item-row label.check-label {
+      font-weight: 400; font-size: 12px; margin: 0; display: flex; align-items: center; gap: 3px;
+    }
+    .vis-label {
+      float: right; font-weight: 400 !important; font-size: 11px !important;
+      text-transform: none !important; letter-spacing: 0 !important; margin: 0 !important;
+      display: flex; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .vis-label input { width: auto !important; }
+    .rm-field-btn {
+      margin-top: 8px; font-size: 12px; color: #dc2626;
+      background: none; border: none; text-decoration: underline; cursor: pointer;
+    }
+    .rm-field-btn:hover { color: #b91c1c; }
+    #addFieldBtn {
+      width: 100%; padding: 10px; border: 2px dashed #d1d5db; border-radius: 6px;
+      background: transparent; cursor: pointer; font-size: 14px; color: #6b7280; margin-bottom: 12px;
+    }
+    #addFieldBtn:hover { background: #f3f4f6; color: #374151; }
+    .preset-label { font-size: 12px; font-weight: 700; color: #6b7280; margin: 4px 0; }
+    .restore-btn {
+      font-size: 11px; color: #2563eb; background: none; border: none;
+      text-decoration: underline; cursor: pointer; margin-left: 8px;
+    }
+    .removed-tag {
+      display: inline-block; font-size: 11px; color: #6b7280;
+      background: #f3f4f6; padding: 2px 8px; border-radius: 3px; margin: 2px 4px 2px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-tabs">
+    <button class="active" data-tab="editor">Editor</button>
+    <button data-tab="preview">Pré-visualização</button>
+  </div>
+  <div class="container">
+    <aside class="editor">
+      <h2>Editor do Checklist</h2>
+      <a href="index.html" style="display:block;text-align:center;padding:8px;font-size:13px;font-weight:600;color:#2563eb;background:#eff6ff;border-radius:6px;margin-bottom:16px;text-decoration:none;">← Ir para o relatório de laudo técnico</a>
+      <div id="formFields"></div>
+      <div class="actions">
+        <button id="printBtn">Imprimir / Exportar PDF</button>
+      </div>
+    </aside>
+    <main class="preview">
+      <h2>Pré-visualização</h2>
+      <div id="reportPreview" class="report-page"></div>
+    </main>
+  </div>
+  <script>
+    const formFields = document.getElementById('formFields');
+    const reportPreview = document.getElementById('reportPreview');
+    const printBtn = document.getElementById('printBtn');
+
+    function defaultSection(label, items) {
+      return {
+        id: label.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, ''),
+        label: label, visible: true,
+        items: items.map(n => ({ name: '', qty: '', checked: false, obs: '' })),
+        fotos: null
+      };
+    }
+
+    const data = {
+      cliente: '', local: '', dataDay: '', dataMonth: '', dataYear: '',
+      sections: [
+        defaultSection('EXTINTORES', [0, 1]),
+        defaultSection('HIDRANTES', [0, 1]),
+        defaultSection('SISTEMA DE PRESSURIZAÇÃO', [0, 1]),
+        defaultSection('ALARME DE INCÊNDIO', [0, 1]),
+        defaultSection('DETECÇÃO DE FUMAÇA', [0, 1]),
+        defaultSection('SINALIZAÇÃO DE SEGURANÇA', [0, 1]),
+        defaultSection('ILUMINAÇÃO DE EMERGÊNCIA', [0, 1])
+      ],
+      removedPresetIds: [],
+      obsGerais: '',
+      respNome: '', clienteNome: ''
+    };
+
+    let nextCustomId = 0;
+
+    function escAttr(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function escHtml(s) {
+      if (!s) return '';
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function getSec(id) {
+      return data.sections.find(s => s.id === id);
+    }
+
+    function toggleSec(el) {
+      el.parentElement.classList.toggle('collapsed');
+    }
+
+    function renderForm() {
+      const F = (label, id, type, ph) => {
+        const val = data[id] !== undefined ? data[id] : '';
+        if (type === 'textarea') {
+          return `<label>${label}</label><textarea id="${id}" placeholder="${ph || ''}">${escAttr(val)}</textarea>`;
+        }
+        return `<label>${label}</label><input type="${type || 'text'}" id="${id}" value="${escAttr(val)}" placeholder="${ph || ''}">`;
+      };
+
+      const IMG = (id) => {
+        const sec = getSec(id);
+        const has = sec && sec.fotos;
+        return `
+          <div class="img-upload" id="upload-${id}" style="${has ? 'display:none' : ''}">
+            Clique para adicionar imagem
+            <input type="file" accept="image/*" data-id="${id}">
+          </div>
+          <div class="img-preview" id="prev-${id}" style="${has ? 'display:block' : 'display:none'}">
+            <img src="${has || ''}">
+            <button class="rm-img" data-id="${id}">Remover imagem</button>
+          </div>`;
+      };
+
+      let html = `
+        <div class="editor-section">
+          <h3 onclick="toggleSec(this)">Identificação</h3>
+          <div class="sec-body">
+            ${F('Cliente', 'cliente', 'text', 'Ex: Centro Empresarial Barra Shopping')}
+            ${F('Local da obra', 'local', 'text', 'Ex: Barra da Tijuca')}
+            <label>Data</label>
+            <div class="field-row">
+              <input type="text" id="dataDay" placeholder="Dia" value="${escAttr(data.dataDay)}">
+              <input type="text" id="dataMonth" placeholder="Mês" value="${escAttr(data.dataMonth)}">
+              <input type="text" id="dataYear" placeholder="Ano" value="${escAttr(data.dataYear)}">
+            </div>
+          </div>
+        </div>`;
+
+      data.sections.forEach(sec => {
+        const isPreset = ['extintores', 'hidrantes', 'sistema_de_pressurizacao', 'alarme_de_incendio', 'deteccao_de_fumaca', 'sinalizacao_de_seguranca', 'iluminacao_de_emergencia'].includes(sec.id);
+        html += `
+          <div class="editor-section" data-sec-id="${sec.id}" style="${sec.visible ? '' : 'opacity:0.5'}">
+            <h3 onclick="toggleSec(this)">
+              ${escHtml(sec.label)}
+              <label class="vis-label">
+                <input type="checkbox" class="vis-toggle" data-id="${sec.id}" ${sec.visible ? 'checked' : ''}>
+                Incluir no PDF
+              </label>
+            </h3>
+            <div class="sec-body">
+              ${ITEMS_FORM(sec)}
+              <label>Fotos</label>${IMG(sec.id)}`;
+
+        if (!isPreset) {
+          html += `
+              <div style="margin-top:6px">
+                <label>Título do campo</label>
+                <input type="text" class="cf-title" data-id="${sec.id}" value="${escAttr(sec.label)}" placeholder="Ex: Sistema de SPDA">
+                <label style="font-weight:400;display:flex;align-items:center;gap:4px;margin:6px 0 2px;">
+                  <input type="checkbox" class="cf-has-img" data-id="${sec.id}" ${sec.hasImages ? 'checked' : ''}>
+                  O novo campo terá imagens?
+                </label>
+                <div class="cf-images" data-id="${sec.id}" style="${sec.hasImages ? '' : 'display:none'}">
+                  ${IMG(sec.id)}
+                </div>
+                <label style="font-weight:400;display:flex;align-items:center;gap:4px;margin:6px 0 2px;">
+                  <input type="checkbox" class="cf-has-text" data-id="${sec.id}" ${sec.hasText ? 'checked' : ''}>
+                  O novo campo terá texto?
+                </label>
+                <div class="cf-text" data-id="${sec.id}" style="${sec.hasText ? '' : 'display:none'}">
+                  <textarea class="cf-text-val" data-id="${sec.id}" placeholder="Digite o texto...">${escAttr(sec.text || '')}</textarea>
+                </div>
+                <button class="rm-field-btn" data-id="${sec.id}">Remover campo</button>
+              </div>`;
+        } else {
+          html += `<button class="rm-field-btn" data-id="${sec.id}">Remover campo</button>`;
+        }
+
+        html += `</div></div>`;
+      });
+
+      html += `<button id="addFieldBtn" onclick="addCustomField()">+ Adicionar Campo Personalizado</button>`;
+
+      if (data.removedPresetIds.length > 0) {
+        html += `<div style="margin-top:8px;padding:8px;background:#f9fafb;border-radius:4px;">
+          <div class="preset-label">Campos removidos:</div>`;
+        data.removedPresetIds.forEach(id => {
+          const labels = {
+            extintores: 'EXTINTORES', hidrantes: 'HIDRANTES',
+            sistema_de_pressurizacao: 'SISTEMA DE PRESSURIZAÇÃO',
+            alarme_de_incendio: 'ALARME DE INCÊNDIO',
+            deteccao_de_fumaca: 'DETECÇÃO DE FUMAÇA',
+            sinalizacao_de_seguranca: 'SINALIZAÇÃO DE SEGURANÇA',
+            iluminacao_de_emergencia: 'ILUMINAÇÃO DE EMERGÊNCIA'
+          };
+          html += `<span class="removed-tag">${labels[id] || id} <button class="restore-btn" data-id="${id}">Restaurar</button></span>`;
+        });
+        html += `</div>`;
+      }
+
+      html += `
+        <div class="editor-section">
+          <h3 onclick="toggleSec(this)">Observações Gerais</h3>
+          <div class="sec-body">
+            <textarea id="obsGerais" placeholder="Observações gerais...">${escAttr(data.obsGerais)}</textarea>
+          </div>
+        </div>
+        <div class="editor-section">
+          <h3 onclick="toggleSec(this)">Assinaturas</h3>
+          <div class="sec-body">
+            ${F('Responsável pela execução (nome)', 'respNome', 'text')}
+            ${F('Cliente / Síndico (nome)', 'clienteNome', 'text')}
+          </div>
+        </div>`;
+
+      formFields.innerHTML = html;
+      bindAll();
+    }
+
+    function ITEMS_FORM(sec) {
+      let h = '';
+      for (let i = 0; i < sec.items.length; i++) {
+        const item = sec.items[i];
+        h += `<div class="item-row">
+          <input type="text" class="item-name" data-id="${sec.id}" data-idx="${i}" placeholder="Item ${i+1}" value="${escAttr(item.name)}">
+          <input type="text" class="item-qty" data-id="${sec.id}" data-idx="${i}" placeholder="Qtd" value="${escAttr(item.qty)}" style="width:60px">
+          <label class="check-label">
+            <input type="checkbox" class="item-check" data-id="${sec.id}" data-idx="${i}" ${item.checked ? 'checked' : ''}>
+            ✔
+          </label>
+          <input type="text" class="item-obs" data-id="${sec.id}" data-idx="${i}" placeholder="Observação" value="${escAttr(item.obs)}" style="flex:1.5">
+        </div>`;
+      }
+      return h;
+    }
+
+    function addCustomField() {
+      const id = 'custom_' + (nextCustomId++);
+      data.sections.push({
+        id: id, label: 'NOVO CAMPO', visible: true,
+        items: [],
+        fotos: null, hasImages: false, hasText: false, text: ''
+      });
+      renderForm();
+      renderPreview();
+    }
+
+    function removeSection(id) {
+      const idx = data.sections.findIndex(s => s.id === id);
+      if (idx !== -1) {
+        const sec = data.sections[idx];
+        if (['extintores', 'hidrantes', 'sistema_de_pressurizacao', 'alarme_de_incendio', 'deteccao_de_fumaca', 'sinalizacao_de_seguranca', 'iluminacao_de_emergencia'].includes(sec.id)) {
+          if (!data.removedPresetIds.includes(sec.id)) data.removedPresetIds.push(sec.id);
+        }
+        data.sections.splice(idx, 1);
+        renderForm();
+        renderPreview();
+      }
+    }
+
+    function restorePreset(id) {
+      const preset = {
+        extintores: { label: 'EXTINTORES', items: 2 },
+        hidrantes: { label: 'HIDRANTES', items: 2 },
+        sistema_de_pressurizacao: { label: 'SISTEMA DE PRESSURIZAÇÃO', items: 2 },
+        alarme_de_incendio: { label: 'ALARME DE INCÊNDIO', items: 2 },
+        deteccao_de_fumaca: { label: 'DETECÇÃO DE FUMAÇA', items: 2 },
+        sinalizacao_de_seguranca: { label: 'SINALIZAÇÃO DE SEGURANÇA', items: 2 },
+        iluminacao_de_emergencia: { label: 'ILUMINAÇÃO DE EMERGÊNCIA', items: 2 }
+      };
+      if (!preset[id]) return;
+      data.sections.push(defaultSection(preset[id].label, Array(preset[id].items).fill(0)));
+      data.removedPresetIds = data.removedPresetIds.filter(i => i !== id);
+      renderForm();
+      renderPreview();
+    }
+
+    function bindAll() {
+      // Standard text inputs
+      document.querySelectorAll('#formFields input:not([type="file"]):not([type="checkbox"]):not(.cf-title):not(.cf-text-val), #formFields textarea:not(.cf-text-val)').forEach(el => {
+        el.addEventListener('input', () => {
+          const id = el.id;
+          if (id && data[id] !== undefined) {
+            data[id] = el.value;
+          }
+          renderPreview();
+        });
+      });
+
+      // Section visibility
+      document.querySelectorAll('.vis-toggle').forEach(el => {
+        el.addEventListener('change', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.visible = el.checked; renderPreview(); }
+        });
+      });
+
+      // Item fields
+      document.querySelectorAll('.item-name').forEach(el => {
+        el.addEventListener('input', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.items[parseInt(el.dataset.idx)].name = el.value; renderPreview(); }
+        });
+      });
+      document.querySelectorAll('.item-qty').forEach(el => {
+        el.addEventListener('input', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.items[parseInt(el.dataset.idx)].qty = el.value; renderPreview(); }
+        });
+      });
+      document.querySelectorAll('.item-obs').forEach(el => {
+        el.addEventListener('input', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.items[parseInt(el.dataset.idx)].obs = el.value; renderPreview(); }
+        });
+      });
+      document.querySelectorAll('.item-check').forEach(el => {
+        el.addEventListener('change', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.items[parseInt(el.dataset.idx)].checked = el.checked; renderPreview(); }
+        });
+      });
+
+      // Custom field title
+      document.querySelectorAll('.cf-title').forEach(el => {
+        el.addEventListener('input', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.label = el.value; renderPreview(); }
+        });
+      });
+
+      // Custom field toggles
+      document.querySelectorAll('.cf-has-img').forEach(el => {
+        el.addEventListener('change', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) {
+            sec.hasImages = el.checked;
+            document.querySelector(`.cf-images[data-id="${sec.id}"]`).style.display = sec.hasImages ? '' : 'none';
+            renderPreview();
+          }
+        });
+      });
+      document.querySelectorAll('.cf-has-text').forEach(el => {
+        el.addEventListener('change', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) {
+            sec.hasText = el.checked;
+            document.querySelector(`.cf-text[data-id="${sec.id}"]`).style.display = sec.hasText ? '' : 'none';
+            renderPreview();
+          }
+        });
+      });
+      document.querySelectorAll('.cf-text-val').forEach(el => {
+        el.addEventListener('input', () => {
+          const sec = getSec(el.dataset.id);
+          if (sec) { sec.text = el.value; renderPreview(); }
+        });
+      });
+
+      // Remove/restore buttons
+      document.querySelectorAll('.rm-field-btn').forEach(el => {
+        el.addEventListener('click', () => removeSection(el.dataset.id));
+      });
+      document.querySelectorAll('.restore-btn').forEach(el => {
+        el.addEventListener('click', () => restorePreset(el.dataset.id));
+      });
+
+      // Image upload
+      document.querySelectorAll('.img-upload input[type="file"]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const id = el.parentElement.dataset.id || el.dataset.id;
+          if (!id) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const sec = getSec(id);
+            if (sec) sec.fotos = ev.target.result;
+            const uploadEl = document.getElementById(`upload-${id}`);
+            const prevEl = document.getElementById(`prev-${id}`);
+            if (uploadEl) uploadEl.style.display = 'none';
+            if (prevEl) { prevEl.querySelector('img').src = ev.target.result; prevEl.style.display = 'block'; }
+            renderPreview();
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      // Image remove
+      document.querySelectorAll('.rm-img').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.id;
+          const sec = getSec(id);
+          if (sec) sec.fotos = null;
+          const prevEl = document.getElementById(`prev-${id}`);
+          const uploadEl = document.getElementById(`upload-${id}`);
+          if (prevEl) prevEl.style.display = 'none';
+          if (uploadEl) uploadEl.style.display = 'block';
+          renderPreview();
+        });
+      });
+    }
+
+    function renderPreview() {
+      const checkMark = (v) => v ? '✔' : '✘';
+      const dateStr = [data.dataDay, data.dataMonth, data.dataYear].filter(Boolean).join(' / ');
+      const visibleSections = data.sections.filter(s => s.visible);
+
+      let content = '';
+      visibleSections.forEach(sec => {
+        if (sec.items && sec.items.length > 0) {
+          const rows = sec.items.map((item, i) => `
+            <tr>
+              <td>${escHtml(item.name) || 'ITEM ' + (i+1)}</td>
+              <td>${escHtml(item.qty) || '—'}</td>
+              <td class="check-col">${checkMark(item.checked)}</td>
+              <td>${escHtml(item.obs) || ''}</td>
+            </tr>`).join('');
+          content += `
+            <div class="sec-heading">${escHtml(sec.label)}</div>
+            <table>
+              <thead><tr><th>ITEM</th><th>QUANTIDADE</th><th>✔/✘</th><th>OBSERVAÇÃO</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>`;
+          if (sec.fotos) {
+            content += `<div class="report-img" style="margin-top:4px"><img src="${sec.fotos}" style="max-width:100%;max-height:180px"></div>`;
+          }
+        } else {
+          content += `<div class="sec-heading">${escHtml(sec.label)}</div>`;
+          if (sec.hasText && sec.text) {
+            content += `<p>${escHtml(sec.text)}</p>`;
+          }
+          if (sec.hasImages && sec.fotos) {
+            content += `<div class="report-img" style="margin-top:4px"><img src="${sec.fotos}" style="max-width:100%;max-height:180px"></div>`;
+          }
+        }
+      });
+
+      reportPreview.innerHTML = `
+        <h1 style="font-size:16pt;line-height:1.3">CHECK LIST DE ACOMPANHAMENTO<br>E RELATÓRIO FOTOGRÁFICO DE OBRA</h1>
+        <div class="header-company">Sistema de Segurança Contra Incêndio</div>
+        <div class="header-meta">
+          <p><strong>Cliente:</strong> ${escHtml(data.cliente) || '____________________'}</p>
+          <p><strong>Local da obra:</strong> ${escHtml(data.local) || '____________________'}</p>
+          <p><strong>Data:</strong> ${dateStr || '____ / ____ / ________'}</p>
+        </div>
+        ${content}
+        <div class="obs-geral">
+          <div class="sec-heading">OBSERVAÇÕES GERAIS</div>
+          <p>${escHtml(data.obsGerais) || '___________________________________________________________'}</p>
+        </div>
+        <div class="signature-block" style="margin-top:40px">
+          <div class="sec-heading" style="font-size:11pt;text-align:center">ASSINATURAS</div>
+          <p><strong>Responsável pela execução:</strong></p>
+          <p>Nome: ${escHtml(data.respNome) || '______________________________________________'}</p>
+          <p>Assinatura: _______________________________</p>
+          <br>
+          <p><strong>Cliente / Síndico:</strong></p>
+          <p>Nome: ${escHtml(data.clienteNome) || '______________________________________________'}</p>
+          <p>Assinatura: _______________________________</p>
+        </div>
+      `;
+    }
+
+    // Mobile tabs
+    document.querySelectorAll('.mobile-tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mobile-tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelector('.editor').classList.toggle('hidden-mobile', btn.dataset.tab !== 'editor');
+        document.querySelector('.preview').classList.toggle('hidden-mobile', btn.dataset.tab !== 'preview');
+      });
+    });
+
+    printBtn.addEventListener('click', () => window.print());
+    renderForm();
+    renderPreview();
+  </script>
+</body>
+</html>

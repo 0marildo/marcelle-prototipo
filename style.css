@@ -1,0 +1,355 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Aptos', 'Calibri', 'Arial', system-ui, -apple-system, sans-serif;
+  background: #eef0f2;
+  color: #1a1a1a;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.container {
+  display: flex;
+  height: 100vh;
+}
+
+.editor {
+  width: 420px;
+  min-width: 420px;
+  background: #fff;
+  border-right: 1px solid #d0d5dd;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.editor h2 {
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+
+.editor-section {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fafafa;
+}
+
+.editor-section h3 {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #6b7280;
+  margin-bottom: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.editor-section h3:hover { color: #374151; }
+
+.editor-section .sec-body {
+  display: block;
+}
+
+.editor-section.collapsed .sec-body {
+  display: none;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin-top: 8px;
+  margin-bottom: 2px;
+}
+label:first-of-type { margin-top: 0; }
+
+input, textarea, select {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37,99,235,0.1);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 50px;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+.field-row > * { flex: 1; }
+
+/* Image upload */
+.img-upload {
+  position: relative;
+  border: 1px dashed #d1d5db;
+  border-radius: 4px;
+  padding: 20px 10px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 6px;
+  transition: background 0.15s;
+}
+.img-upload:hover { background: #f3f4f6; }
+.img-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.img-preview {
+  display: none;
+  margin-top: 6px;
+  text-align: center;
+  position: relative;
+}
+.img-preview img {
+  max-width: 100%;
+  max-height: 120px;
+  border-radius: 3px;
+}
+.img-preview .rm-img {
+  font-size: 11px;
+  color: #dc2626;
+  cursor: pointer;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  margin-top: 2px;
+}
+
+.actions { margin-top: 16px; }
+
+#printBtn {
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#printBtn:hover { background: #333; }
+
+/* ---- Preview ---- */
+.preview {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  background: #eef0f2;
+}
+.preview h2 { font-size: 17px; margin-bottom: 14px; }
+
+.report-page {
+  background: #fff;
+  width: 210mm;
+  margin: 0 auto;
+  padding: 25mm;
+  min-height: 297mm;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  font-size: 12pt;
+  line-height: 1.5;
+  color: #111;
+}
+
+/* Title */
+.report-page h1 {
+  font-size: 20pt;
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+.report-page .header-company {
+  text-align: center;
+  font-size: 11pt;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.report-page .header-cnpj {
+  text-align: center;
+  font-size: 10pt;
+  color: #4b5563;
+  margin-bottom: 18px;
+}
+
+.report-page .header-meta {
+  font-size: 10pt;
+  line-height: 1.9;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #d1d5db;
+}
+
+/* Section title with bullet */
+.report-page .sec-title {
+  font-size: 12pt;
+  font-weight: 700;
+  margin-top: 16px;
+  margin-bottom: 6px;
+}
+.report-page .sec-title::before {
+  content: "\2022\00a0\00a0";
+}
+
+.report-page p {
+  text-align: justify;
+  margin-bottom: 8px;
+  font-size: 11pt;
+  line-height: 1.6;
+}
+
+/* Sub-section title (no bullet, uppercase) */
+.report-page .sub-title {
+  font-weight: 700;
+  font-size: 11pt;
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+/* Pump specs list */
+.report-page .spec-list {
+  margin: 6px 0 6px 20px;
+  font-size: 11pt;
+  line-height: 1.8;
+}
+.report-page .spec-list li {
+  list-style: none;
+}
+.report-page .spec-list li::before {
+  content: "\25CF\00a0\00a0";
+}
+
+/* Photo caption placeholder */
+.report-page .photo-placeholder {
+  text-align: center;
+  font-size: 10pt;
+  color: #6b7280;
+  font-weight: 600;
+  margin: 10px 0;
+  padding: 16px;
+  border: 1px dashed #d1d5db;
+  background: #f9fafb;
+}
+
+/* Inserted image */
+.report-page .report-img {
+  margin: 10px 0;
+  text-align: center;
+}
+.report-page .report-img img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 2px;
+}
+.report-page .report-img figcaption {
+  font-size: 9pt;
+  color: #6b7280;
+}
+
+/* Signature */
+.report-page .signature-block {
+  margin-top: 36px;
+  text-align: center;
+  font-size: 11pt;
+}
+.report-page .signature-block p {
+  text-align: center;
+  margin-bottom: 4px;
+}
+.report-page .signature-block .sig-line {
+  margin-top: 44px;
+  padding-top: 6px;
+  border-top: 1px solid #111;
+  display: inline-block;
+  min-width: 320px;
+  font-weight: 600;
+}
+
+/* ---- Mobile tabs ---- */
+.mobile-tabs { display: none; }
+
+@media (max-width: 768px) {
+  html, body { overflow: visible; height: auto; }
+  body { padding-top: 48px; }
+
+  .mobile-tabs {
+    display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: #fff; border-bottom: 1px solid #d0d5dd; height: 48px;
+  }
+  .mobile-tabs button {
+    flex: 1; padding: 0 12px; font-size: 14px; font-weight: 600;
+    border: none; background: none; cursor: pointer;
+    color: #6b7280; border-bottom: 2px solid transparent;
+    font-family: inherit;
+  }
+  .mobile-tabs button.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+  .container { flex-direction: column; height: auto; display: block; }
+
+  .editor {
+    width: 100%; min-width: 0; border-right: none;
+    padding: 12px; height: auto; overflow: visible;
+  }
+  .editor.hidden-mobile { display: none; }
+  .editor h2 { font-size: 15px; }
+  .editor-section { padding: 10px; }
+  .editor-section .item-row { flex-wrap: wrap; gap: 4px; }
+  .editor-section .item-row input[type="text"] { min-width: 60px; flex: 1 1 80px; }
+  .editor-section .item-row input[type="text"][style*="width:60px"] { width: 50px !important; flex: none; }
+
+  .preview {
+    padding: 10px; height: auto; overflow: visible;
+  }
+  .preview.hidden-mobile { display: none; }
+  .preview h2 { font-size: 15px; }
+
+  .report-page {
+    width: 100%; padding: 4mm; min-height: auto;
+    font-size: 10pt;
+  }
+  .report-page h1 { font-size: 14pt; }
+  .report-page .header-meta { font-size: 9pt; }
+  .report-page p { font-size: 10pt; }
+  .report-page .sec-title { font-size: 11pt; }
+  .report-page .sub-title { font-size: 10pt; }
+  .report-page table { font-size: 9pt; }
+  .report-page .signature-block .sig-line { min-width: auto; width: 100%; }
+
+  .vis-label { float: none !important; display: inline-flex !important; margin-top: 4px !important; }
+
+  input, textarea, select { font-size: 16px; } /* prevents iOS zoom */
+}
+
+/* Print */
+@media print {
+  body { background: #fff; overflow: visible; }
+  .editor, .preview h2 { display: none; }
+  .preview { padding: 0; overflow: visible; background: #fff; }
+  .report-page { box-shadow: none; padding: 25mm; margin: 0; width: auto; min-height: auto; }
+}
